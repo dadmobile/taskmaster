@@ -31,6 +31,19 @@ Run it again after changing the code. To stop it and turn this off (your data st
 npm run autostart -- --off
 ```
 
+## Daily backup to GitHub
+
+Create a **private** repo, then clone it into the data folder. The app sends your data there once a
+day while it runs, and shows a Mac notification if that keeps failing for two days.
+
+```bash
+gh repo create <repo-name> --private
+git clone https://<you>@github.com/<you>/<repo-name>.git ~/.taskmaster/offsite
+```
+
+On a new computer, clone it the same way and restore `taskmaster.json` as below. Older versions are
+in the repo's history.
+
 ## Restore a backup
 
 Stop the app (`npm run autostart -- --off` if you use auto-start), then:

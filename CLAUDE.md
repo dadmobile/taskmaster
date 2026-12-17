@@ -22,7 +22,7 @@ lives in `~/.taskmaster`.
 - `public/app.js`: screens and actions
 - `public/drag.js`: mouse dragging
 - `migrations/`: D1 schema. Add new files; never edit one that has been applied.
-- `scripts/`: run locally, start at login, restore, import from Zenkit
+- `scripts/`: run locally, start at login, daily private GitHub backup, restore, import from Zenkit
 
 ## Design rules
 

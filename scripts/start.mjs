@@ -3,6 +3,7 @@ import { spawn } from 'node:child_process';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { backupDir, dataDir, env, migrate, root, stamp, wranglerBin } from './lib.mjs';
+import { offsite } from './offsite.mjs';
 
 const port = process.env.PORT || '8787';
 const url = `http://localhost:${port}`;
@@ -23,9 +24,11 @@ async function backup() {
     const response = await fetch(`${url}/api/export`);
     if (!response.ok) throw new Error(`export answered ${response.status}`);
     const text = JSON.stringify(await response.json(), null, 1);
-    if (text === last) return;
-    writeFileSync(join(backupDir, `${stamp()}.json`), text, { mode: 0o600 });
-    last = text;
+    if (text !== last) {
+      writeFileSync(join(backupDir, `${stamp()}.json`), text, { mode: 0o600 });
+      last = text;
+    }
+    await offsite(text);
   } catch (error) {
     console.error(`BACKUP FAILED: ${error.message}`);
   }
