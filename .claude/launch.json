@@ -1,0 +1,16 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "demo",
+      "runtimeExecutable": "env",
+      "runtimeArgs": [
+        "TASKMASTER_DATA=.wrangler/demo",
+        "PORT=8798",
+        "npm",
+        "start"
+      ],
+      "port": 8798
+    }
+  ]
+}

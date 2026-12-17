@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Taskmaster</title>
+  <link rel="icon" href="/favicon.svg">
+  <link rel="stylesheet" href="/style.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <nav id="sidebar" aria-label="Lists">
+    <div id="sidebar-scroll">
+      <div id="folders"></div>
+      <button id="new-folder" class="quiet">+ New folder</button>
+    </div>
+    <footer>
+      <a href="#archive">Archive</a>
+      <a href="#trash">Trash</a>
+      <span id="status" role="status"></span>
+    </footer>
+  </nav>
+  <main>
+    <header>
+      <button id="open-sidebar" aria-label="Show lists">☰</button>
+      <h1 id="title"></h1>
+      <button id="list-menu" class="icon" aria-label="List options">⋯</button>
+    </header>
+    <form id="add" autocomplete="off">
+      <input id="add-input" placeholder="Add a task…" aria-label="Add a task" maxlength="5000">
+    </form>
+    <div id="content"></div>
+  </main>
+  <div id="menu" popover role="menu"></div>
+  <dialog id="dialog">
+    <form method="dialog">
+      <h2 id="dialog-title"></h2>
+      <label>Name <input id="dialog-name" required maxlength="5000" autocomplete="off"></label>
+      <label id="dialog-folder-row">Folder <select id="dialog-folder"></select></label>
+      <div class="actions">
+        <button type="button" id="dialog-cancel">Cancel</button>
+        <button type="submit" class="primary" value="ok">Save</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" role="alert" hidden></div>
+</body>
+</html>

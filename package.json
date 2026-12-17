@@ -1,0 +1,14 @@
+{
+  "name": "taskmaster",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/start.mjs",
+    "autostart": "node scripts/autostart.mjs",
+    "restore": "node scripts/restore.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": {
+    "wrangler": "^4.175.0"
+  }
+}
