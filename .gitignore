@@ -1,7 +1,15 @@
-backend/venv/
-backend/taskmaster.db
-frontend/node_modules/
-frontend/dist/
-__pycache__/
-*.pyc
+node_modules/
+.wrangler/
+.dev.vars*
+.DS_Store
 .claude/worktrees/
+.claude/settings.local.json
+
+# Personal data must never land in this public repo
+*.db
+*.sqlite*
+*.sql.tmp
+/data/
+/backups/
+zenkit-backup*/
+taskmaster-*.json

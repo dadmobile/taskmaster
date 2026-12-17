@@ -1,67 +1,60 @@
 # Taskmaster
 
-Personal task tracking app for daily planning across multiple backlogs. Self-hosted, runs on a single machine.
+A small, fast personal to-do app: folders, lists and tasks you can drag into order.
 
-## Prerequisites
+Plain JavaScript in the browser, one [Cloudflare Worker](https://developers.cloudflare.com/workers/)
+and a D1 (SQLite) database. The only dependency is `wrangler`, Cloudflare's development and
+deploy tool.
 
-- Python 3.10+
-- Node.js 18+
-- npm
-
-## Setup
+## Run it on your computer
 
 ```bash
-# Install backend and frontend dependencies
-make setup
+npm install
+npm start
 ```
 
-This creates a Python virtualenv at `backend/venv/` and installs npm packages in `frontend/`.
+Then open http://localhost:8787.
 
-## Running
+Your data is kept in `~/.taskmaster`, outside this repo. While the app is running, a backup is
+written to `~/.taskmaster/backups` every 15 minutes if anything changed.
 
-### Development
+## Keep it running (macOS)
 
 ```bash
-make dev
+npm run autostart
 ```
 
-This starts both servers:
-- **Backend** (FastAPI): http://localhost:8000
-- **Frontend** (Vite dev server): http://localhost:5173 (proxies API calls to backend)
-
-Open http://localhost:5173 in your browser.
-
-### Production
+This installs a copy in `~/.taskmaster/app` that starts at login and restarts itself if it stops.
+Run it again after changing the code. To stop it and turn this off (your data stays):
 
 ```bash
-make run
+npm run autostart -- --off
 ```
 
-Builds the React frontend and serves everything from FastAPI at http://localhost:8000.
+## Restore a backup
 
-## How It Works
+Stop the app (`npm run autostart -- --off` if you use auto-start), then:
 
-There are two kinds of list:
+```bash
+npm run restore -- ~/.taskmaster/backups/<file>.json --replace
+```
 
-- **Daily backlogs** belong to a specific date and are created lazily — visit a date and one is created for it (today and future dates only). Past dates are never auto-created; their unfinished work surfaces as "leftovers" instead.
-- **Standing backlogs** are named, ongoing lists (e.g. "Urgent", "Project Beta"). Star one to **pin** it: pinned backlogs appear as panels alongside today on the home view.
+This saves a copy of the current data first, replaces it, then reads everything back to check it.
 
-The day view shows, in order:
-1. **Leftovers** — every incomplete task from any past daily backlog, with a `from <date>` tag and a one-click "Bring all to <date>" button. Hidden when empty. This is the morning-planning surface: triage yesterday's unfinished work, then plan today.
-2. **Today** (or the date you've navigated to).
-3. Each pinned standing backlog.
+## Import from Zenkit To Do
 
-Other features:
+```bash
+node scripts/import-zenkit.mjs <backup folder> ~/.taskmaster/zenkit-import.json "Folder one" "Folder two"
+npm run restore -- ~/.taskmaster/zenkit-import.json
+```
 
-- **Templates**: define a list of tasks for a weekday (e.g. a Monday template). When a new daily backlog is created on that weekday, those tasks are copied in automatically. Templates without a weekday are inactive.
-- **Move tasks** between backlogs, to today, to tomorrow, or to a picked future date.
-- **Drag-and-drop** reordering within any backlog.
-- **Completed tasks** stay in the database (hidden by default; toggle to show).
-- Data lives in a single SQLite file at `backend/taskmaster.db` — no external database needed.
+## Test
 
-## Routes
+```bash
+npm test
+```
 
-- `#` — today
-- `#date/YYYY-MM-DD` — a specific date's day view
-- `#backlog/<id>` — a single standing backlog
-- `#templates` — manage templates
+## Hosting
+
+Not set up yet. A deployed copy refuses every request until sign-in checking is added to
+`src/worker.js`.
