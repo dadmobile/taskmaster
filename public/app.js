@@ -327,6 +327,7 @@ const listMenu = (button, list) => showMenu(button, [
 ]);
 
 function drop({ kind, id, before, list, folder }) {
+  endEdit(); // an open editor stops the list from redrawing, so the move wouldn't show
   const others = (rows) => rows.filter((r) => r.id !== id);
   if (kind === 'folder') {
     update('folders', id, { position: positionBefore('folders', others(getFolders()), before) });

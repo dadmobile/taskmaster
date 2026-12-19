@@ -99,6 +99,7 @@ dialog label { display: grid; gap: 4px; margin-bottom: 14px; font-size: 13px; co
 dialog input, dialog select { padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--text); font-size: 15px; }
 dialog .actions { justify-content: flex-end; }
 #toast { position: fixed; bottom: 20px; left: 50%; translate: -50%; display: flex; align-items: center; gap: 14px; padding: 10px 16px; border-radius: 10px; background: light-dark(#27272a, #3a3a3e); color: #fff; box-shadow: 0 6px 20px #0005; z-index: 20; max-width: 90vw; }
+.is-dragging #toast { pointer-events: none; } /* let drops land on what's under it */
 #toast button { border: 0; background: none; color: #9dbfff; font-weight: 600; padding: 0; }
 
 @media (max-width: 700px) {
