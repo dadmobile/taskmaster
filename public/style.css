@@ -82,7 +82,7 @@ button.circle:hover { background: light-dark(#cfdefb, #2b4272); }
 .is-dragging, .is-dragging * { cursor: grabbing !important; }
 .ghost { position: fixed; left: 0; top: 0; z-index: 10; pointer-events: none; opacity: .9; background: var(--raised); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 20px #0005; max-height: 120px; overflow: hidden; }
 .dragging { opacity: .35; }
-.drop-into { outline: 2px solid var(--accent); outline-offset: -2px; background: light-dark(#dbe6fd, #26375a) !important; }
+.drop-into { z-index: 11; /* above the ghost, so its name stays readable */ outline: 2px solid var(--accent); outline-offset: -2px; background: light-dark(#dbe6fd, #26375a) !important; }
 .folder { position: relative; }
 .drop-before::before, .drop-after::after { content: ''; position: absolute; left: 0; right: 0; height: 2px; background: var(--accent); z-index: 1; }
 .drop-before::before { top: -1px; }

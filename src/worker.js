@@ -64,11 +64,22 @@ function opToStatement(db, op) {
     .bind(...values, op.at, op.id);
 }
 
-async function saveOps(db, request) {
-  // Requiring JSON means another website can't make the browser send this for it.
+// Requiring JSON means another website can't make the browser send this for it.
+function requireJson(request) {
   if (!request.headers.get('content-type')?.startsWith('application/json')) {
     throw new BadRequest('expected JSON');
   }
+}
+
+// TEMPORARY: see log() in public/drag.js.
+async function debug(request) {
+  requireJson(request);
+  console.warn(`DRAG ${new Date().toISOString()} ${(await request.text()).replace(/[^ -~]/g, '?').slice(0, 600)}`);
+  return { ok: true };
+}
+
+async function saveOps(db, request) {
+  requireJson(request);
   let ops;
   try {
     ({ ops } = await request.json());
@@ -141,6 +152,7 @@ async function route(request, env) {
   const key = `${request.method} ${pathname}`;
   if (key === 'GET /api/state') return getState(env.DB);
   if (key === 'POST /api/ops') return saveOps(env.DB, request);
+  if (key === 'POST /api/debug') return debug(request);
   if (key === 'GET /api/archive') return getArchive(env.DB);
   if (key === 'GET /api/trash') return getTrash(env.DB);
   if (key === 'GET /api/export') return getExport(env.DB);
