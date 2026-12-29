@@ -8,6 +8,25 @@
 const START_DISTANCE = 5;
 const EDGE = 40;
 
+// TEMPORARY: records how each press on a row ended, to find out why some drags do nothing.
+// No names or task text. It goes to ~/.taskmaster/server.log; remove with POST /api/debug.
+const log = (entry) => fetch('/api/debug', {
+  method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(entry), keepalive: true,
+}).catch(() => {});
+
+function logDrag(dropped, why) {
+  const { kind, ghost, target, startX, startY, x = startX, y = startY, startedAt, grabbed, redrawn } = drag;
+  const under = document.elementFromPoint(x, y);
+  log({
+    end: why ?? (!ghost ? 'click' : target && target.mark !== 'drop-none' ? 'moved' : 'no target'),
+    kind, grabbed, redrawn,
+    ms: Date.now() - startedAt, dx: Math.round(x - startX), dy: Math.round(y - startY),
+    mark: target?.mark, under: under && `${under.tagName}.${under.className}`,
+    over: under?.closest('[data-drag]')?.dataset.drag,
+    editing: Boolean(document.querySelector('.task.editing')),
+  });
+}
+
 let drag = null;
 export const isDragging = () => Boolean(drag?.ghost);
 
@@ -15,33 +34,44 @@ export function initDrag({ onDrop, onEnd, onHoverFolder }) {
   document.addEventListener('dragstart', (e) => e.preventDefault()); // no native link dragging
 
   document.addEventListener('pointerdown', (e) => {
-    if (e.button !== 0 || e.pointerType === 'touch') return;
-    if (e.target.closest('input, textarea, button, dialog, .link')) return;
+    if (e.pointerType === 'touch') return;
     const el = e.target.closest('[data-drag]');
     if (!el) return;
-    drag = { el, kind: el.dataset.drag, id: el.dataset.id, startX: e.clientX, startY: e.clientY };
+    if (e.button !== 0) return log({ end: 'other button', button: e.button });
+    // A row can be grabbed anywhere, even by its circle or a link. Only its menu buttons can't.
+    if (e.target.closest('input, textarea, button:not(.circle), dialog')) return;
+    drag = {
+      el, kind: el.dataset.drag, id: el.dataset.id, startX: e.clientX, startY: e.clientY,
+      startedAt: Date.now(), grabbed: e.target.className || e.target.tagName,
+    };
   });
 
   document.addEventListener('pointermove', (e) => {
     if (!drag) return;
-    if (!(e.buttons & 1)) return finish(false);
+    if (!(e.buttons & 1)) return finish(false, 'button not held');
     drag.x = e.clientX;
     drag.y = e.clientY;
     if (!drag.ghost) {
       if (Math.hypot(drag.x - drag.startX, drag.y - drag.startY) < START_DISTANCE) return;
-      begin(e.pointerId);
+      if (!begin(e.pointerId)) return;
     }
     track();
   });
 
   document.addEventListener('pointerup', () => finish(true));
-  document.addEventListener('pointercancel', () => finish(false));
-  addEventListener('blur', () => finish(false));
+  document.addEventListener('pointercancel', () => finish(false, 'pointercancel'));
+  addEventListener('blur', () => finish(false, 'blur'));
   document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && isDragging()) { e.stopPropagation(); finish(false); }
+    if (e.key === 'Escape' && isDragging()) { e.stopPropagation(); finish(false, 'escape'); }
   }, true);
 
   function begin(pointerId) {
+    // The list may have been redrawn since the press, so find the row again.
+    if (!drag.el.isConnected) {
+      drag.redrawn = true;
+      drag.el = document.querySelector(`.${drag.kind === 'task' ? 'task' : 'row'}[data-drag][data-id="${drag.id}"]`);
+      if (!drag.el) { drag = null; return false; }
+    }
     const { el } = drag;
     const box = el.getBoundingClientRect();
     const ghost = el.cloneNode(true);
@@ -49,14 +79,17 @@ export function initDrag({ onDrop, onEnd, onHoverFolder }) {
     ghost.style.width = `${Math.min(box.width, 420)}px`;
     document.body.append(ghost);
     drag.ghost = ghost;
+    drag.ghostMiddle = ghost.offsetHeight / 2;
     el.classList.add('dragging');
     document.body.classList.add('is-dragging');
     el.setPointerCapture(pointerId); // keep tracking outside the window
     requestAnimationFrame(autoScroll);
+    return true;
   }
 
   function track() {
-    drag.ghost.style.transform = `translate(${drag.x + 12}px, ${drag.y + 8}px)`;
+    // Level with the pointer, because that is what decides where it lands.
+    drag.ghost.style.transform = `translate(${drag.x + 12}px, ${drag.y - drag.ghostMiddle}px)`;
     setTarget(findTarget());
   }
 
@@ -108,10 +141,18 @@ export function initDrag({ onDrop, onEnd, onHoverFolder }) {
   // The gap nearest the pointer: before some element, or after the last one.
   function between(elements) {
     if (!elements.length) return null;
-    const next = elements.find((el) => {
-      const box = el.getBoundingClientRect();
-      return drag.y < box.top + box.height / 2;
-    });
+    const boxes = elements.map((el) => el.getBoundingClientRect());
+    let index = boxes.findIndex((box) => drag.y < box.top + box.height / 2);
+    if (index === -1) index = elements.length;
+    // Next to the item being dragged, the nearest gap would leave it where it is. So
+    // anywhere on a neighbour means "past it", and only its own spot means "don't move".
+    const own = elements.findIndex((el) => el.dataset.id === drag.id);
+    if (own !== -1) {
+      if (index === own && own > 0 && drag.y < boxes[own].top) index--;
+      else if (index === own + 1 && index < elements.length && drag.y > boxes[own].bottom) index++;
+      if (index === own || index === own + 1) return null;
+    }
+    const next = elements[index];
     return next
       ? { el: next, mark: 'drop-before', before: next.dataset.id }
       : { el: elements.at(-1), mark: 'drop-after', before: null };
@@ -130,9 +171,10 @@ export function initDrag({ onDrop, onEnd, onHoverFolder }) {
     requestAnimationFrame(autoScroll);
   }
 
-  function finish(dropped) {
+  function finish(dropped, why) {
     if (!drag) return;
     const { el, ghost, target, kind, id, hoverTimer } = drag;
+    logDrag(dropped, why);
     clearTimeout(hoverTimer);
     drag = null;
     if (!ghost) return; // it was just a click
